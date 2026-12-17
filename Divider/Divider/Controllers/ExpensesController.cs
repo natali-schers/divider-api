@@ -1,7 +1,9 @@
-﻿using Divider.Data;
+using Divider.Data;
 using Divider.DTOs.Expense;
+using Divider.Exceptions;
 using Divider.Models;
 using Divider.Services;
+using Divider.Services.Interfaces;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
@@ -15,28 +17,23 @@ public class ExpensesController : ControllerBase
 {
     private readonly DividerDbContext _context;
     private readonly BalanceCalculatorService _balanceCalculator;
+    private readonly ICurrentUserService _currentUser;
 
-    public ExpensesController(DividerDbContext context, BalanceCalculatorService balanceCalculator)
+    public ExpensesController(
+        DividerDbContext context,
+        BalanceCalculatorService balanceCalculator,
+        ICurrentUserService currentUser)
     {
         _context = context;
         _balanceCalculator = balanceCalculator;
+        _currentUser = currentUser;
     }
 
     // GET /api/groups/{groupId}/expenses
     [HttpGet]
     public async Task<ActionResult<List<ExpenseDto>>> GetExpenses(Guid groupId)
     {
-        var (group, isMember) = await GetGroupAndCheckMembership(groupId);
-
-        if (group is null)
-        {
-            return NotFound($"Grupo {groupId} não encontrado.");
-        }
-
-        if (!isMember)
-        {
-            return Forbid();
-        }
+        await GetGroupForCurrentMemberAsync(groupId);
 
         var expenses = await _context.Expenses
             .Where(e => e.GroupId == groupId)
@@ -64,35 +61,19 @@ public class ExpensesController : ControllerBase
     [HttpPost]
     public async Task<ActionResult<ExpenseDto>> CreateExpense(Guid groupId, CreateExpenseDto request)
     {
-        var currentUserId = this.GetCurrentUserId();
-
-        var group = await _context.Groups
-            .Include(g => g.Members)
-            .FirstOrDefaultAsync(g => g.Id == groupId);
-
-        if (group is null)
-        {
-            return NotFound($"Grupo {groupId} não encontrado.");
-        }
-
-        var isMember = group.Members.Any(m => m.UserId == currentUserId);
-
-        if (!isMember)
-        {
-            return Forbid();
-        }
+        var group = await GetGroupForCurrentMemberAsync(groupId);
 
         if (!Enum.TryParse<SplitType>(request.SplitType, ignoreCase: true, out var splitType)
             || !Enum.IsDefined(splitType))
         {
-            return BadRequest($"SplitType inválido: {request.SplitType}");
+            throw new BusinessRuleException($"SplitType inválido: {request.SplitType}");
         }
 
         var payerExists = group.Members.Any(m => m.Id == request.PaidByMemberId);
 
         if (!payerExists)
         {
-            return BadRequest("O membro pagador não pertence a esse grupo.");
+            throw new BusinessRuleException("O membro pagador não pertence a esse grupo.");
         }
 
         // Divisão igualitária: o resto dos centavos fica com o primeiro membro.
@@ -143,27 +124,19 @@ public class ExpensesController : ControllerBase
     [HttpDelete("{expenseId:guid}")]
     public async Task<ActionResult> DeleteExpense(Guid groupId, Guid expenseId)
     {
-        var currentUserId = this.GetCurrentUserId();
-
-        var (group, isMember) = await GetGroupAndCheckMembership(groupId);
-
-        if (group is null)
-            return NotFound("Grupo não encontrado.");
-
-        if (!isMember)
-            return StatusCode(StatusCodes.Status403Forbidden, "Acesso negado.");
+        var group = await GetGroupForCurrentMemberAsync(groupId);
 
         var expense = await _context.Expenses
-            .FirstOrDefaultAsync(e => e.Id == expenseId && e.GroupId == groupId);
+            .FirstOrDefaultAsync(e => e.Id == expenseId && e.GroupId == groupId)
+            ?? throw new NotFoundException("Despesa não encontrada.");
 
-        if (expense == null)
-            return NotFound("Despesa não encontrada.");
+        var currentUserId = _currentUser.UserId;
+        var currentMemberId = group.Members.First(m => m.UserId == currentUserId).Id;
 
-        var currentMemberId = group!.Members
-            .FirstOrDefault(m => m.UserId == currentUserId)?.Id;
-
-        if (currentMemberId is null || expense.PaidByMemberId != currentMemberId)
-            return StatusCode(StatusCodes.Status403Forbidden, "Apenas o membro que pagou a despesa pode deletá-la.");
+        if (expense.PaidByMemberId != currentMemberId)
+        {
+            throw new ForbiddenException("Apenas o membro que pagou a despesa pode deletá-la.");
+        }
 
         _context.Expenses.Remove(expense);
         await _context.SaveChangesAsync();
@@ -175,24 +148,14 @@ public class ExpensesController : ControllerBase
     [HttpGet("settlements")]
     public async Task<ActionResult<List<SettlementDto>>> GetSettlements(Guid groupId)
     {
-        var (group, isMember) = await GetGroupAndCheckMembership(groupId);
-
-        if (group is null)
-        {
-            return NotFound($"Grupo {groupId} não encontrado.");
-        }
-
-        if (!isMember)
-        {
-            return Forbid();
-        }
+        var group = await GetGroupForCurrentMemberAsync(groupId);
 
         var expenses = await _context.Expenses
             .Where(e => e.GroupId == groupId)
             .Include(e => e.Splits)
             .ToListAsync();
 
-        var memberIds = group!.Members.Select(m => m.Id).ToList();
+        var memberIds = group.Members.Select(m => m.Id).ToList();
         var netBalances = _balanceCalculator.CalculateNetBalances(memberIds, expenses);
         var settlements = _balanceCalculator.SimplifyDebts(netBalances);
 
@@ -207,21 +170,24 @@ public class ExpensesController : ControllerBase
     }
 
     #region Métodos privados
-    private async Task<(Group? Group, bool IsMember)> GetGroupAndCheckMembership(Guid groupId)
+    /// <summary>
+    /// Carrega o grupo com os membros e garante que o usuário atual participa dele.
+    /// </summary>
+    private async Task<Group> GetGroupForCurrentMemberAsync(Guid groupId)
     {
-        var currentUserId = this.GetCurrentUserId();
+        var currentUserId = _currentUser.UserId;
 
         var group = await _context.Groups
             .Include(g => g.Members)
-            .FirstOrDefaultAsync(g => g.Id == groupId);
+            .FirstOrDefaultAsync(g => g.Id == groupId)
+            ?? throw new NotFoundException("Grupo não encontrado.");
 
-        if (group is null)
+        if (!group.Members.Any(m => m.UserId == currentUserId))
         {
-            return (null, false);
+            throw new ForbiddenException("Você não participa deste grupo.");
         }
 
-        var isMember = group.Members.Any(m => m.UserId == currentUserId);
-        return (group, isMember);
+        return group;
     }
     #endregion Métodos privados
 }

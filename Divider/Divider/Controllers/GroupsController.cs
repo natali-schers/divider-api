@@ -1,8 +1,10 @@
-﻿using Divider.Data;
+using Divider.Data;
 using Divider.DTOs.Auth;
 using Divider.DTOs.Group;
 using Divider.DTOs.Member;
+using Divider.Exceptions;
 using Divider.Models;
+using Divider.Services.Interfaces;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
@@ -15,17 +17,19 @@ namespace Divider.Controllers;
 public class GroupsController : ControllerBase
 {
     private readonly DividerDbContext _context;
+    private readonly ICurrentUserService _currentUser;
 
-    public GroupsController(DividerDbContext context)
+    public GroupsController(DividerDbContext context, ICurrentUserService currentUser)
     {
         _context = context;
+        _currentUser = currentUser;
     }
 
     // GET /api/groups
     [HttpGet]
     public async Task<ActionResult<List<GroupDto>>> GetGroups()
     {
-        var currentUserId = this.GetCurrentUserId();
+        var currentUserId = _currentUser.UserId;
 
         var groups = await _context.Groups
             .Where(g => g.Members.Any(m => m.UserId == currentUserId))
@@ -56,24 +60,15 @@ public class GroupsController : ControllerBase
     [HttpGet("{id:guid}")]
     public async Task<ActionResult<GroupDto>> GetGroupById(Guid id)
     {
-        var currentUserId = this.GetCurrentUserId();
+        var currentUserId = _currentUser.UserId;
 
         var group = await _context.Groups
             .Include(g => g.Members)
             .ThenInclude(m => m.User)
-            .FirstOrDefaultAsync(g => g.Id == id);
+            .FirstOrDefaultAsync(g => g.Id == id)
+            ?? throw new NotFoundException("Grupo não encontrado.");
 
-        if (group is null)
-        {
-            return NotFound();
-        }
-
-        var isMember = group.Members.Any(m => m.UserId == currentUserId);
-
-        if (!isMember)
-        {
-            return Forbid();
-        }
+        EnsureIsMember(group, currentUserId);
 
         var dto = new GroupDto
         {
@@ -99,17 +94,12 @@ public class GroupsController : ControllerBase
     [HttpPost]
     public async Task<ActionResult<GroupDto>> CreateGroup(CreateGroupDto request)
     {
-        var currentUserId = this.GetCurrentUserId();
-        var currentUser = await _context.Users.FindAsync(currentUserId);
-
-        if (currentUser is null)
-        {
-            return Unauthorized("Faça login para criar um grupo.");
-        }
+        var currentUser = await _context.Users.FindAsync(_currentUser.UserId)
+            ?? throw new UnauthorizedException("Usuário não encontrado. Faça login novamente.");
 
         if (string.IsNullOrWhiteSpace(request.Name))
         {
-            return BadRequest("Informe um nome de grupo.");
+            throw new BusinessRuleException("Informe um nome de grupo.");
         }
 
         var members = new List<Member>
@@ -138,7 +128,7 @@ public class GroupsController : ControllerBase
 
         if (members.Count < 2)
         {
-            return BadRequest("Informe ao menos 1 membro convidado, além de você.");
+            throw new BusinessRuleException("Informe ao menos 1 membro convidado, além de você.");
         }
 
         var group = new Group
@@ -171,26 +161,21 @@ public class GroupsController : ControllerBase
     [HttpDelete("{id:guid}")]
     public async Task<ActionResult> DeleteGroup(Guid id)
     {
-        var currentUserId = this.GetCurrentUserId();
+        var currentUserId = _currentUser.UserId;
 
         var group = await _context.Groups
             .Include(g => g.Members)
-            .FirstOrDefaultAsync(g => g.Id == id);
+            .FirstOrDefaultAsync(g => g.Id == id)
+            ?? throw new NotFoundException("Grupo não encontrado.");
 
-        if (group is null)
-            return NotFound("Grupo não encontrado.");
+        EnsureIsMember(group, currentUserId);
 
-        var isMember = group.Members.Any(m => m.UserId == currentUserId);
+        var hasExpenses = await _context.Expenses.AnyAsync(e => e.GroupId == group.Id);
 
-        if (!isMember)
-            return StatusCode(StatusCodes.Status403Forbidden, "Acesso negado.");
-
-        group.Expenses = await _context.Expenses
-            .Where(e => e.GroupId == group.Id)
-            .ToListAsync();
-
-        if (group.Expenses.Any())
-            return BadRequest("Não é possível excluir um grupo que possui despesas pendentes.");
+        if (hasExpenses)
+        {
+            throw new BusinessRuleException("Não é possível excluir um grupo que possui despesas pendentes.");
+        }
 
         _context.Groups.Remove(group);
 
@@ -198,4 +183,14 @@ public class GroupsController : ControllerBase
 
         return Ok("Grupo excluído com sucesso.");
     }
+
+    #region Métodos privados
+    private static void EnsureIsMember(Group group, Guid userId)
+    {
+        if (!group.Members.Any(m => m.UserId == userId))
+        {
+            throw new ForbiddenException("Você não participa deste grupo.");
+        }
+    }
+    #endregion Métodos privados
 }

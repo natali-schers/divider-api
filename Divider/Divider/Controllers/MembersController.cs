@@ -1,8 +1,10 @@
-﻿using Microsoft.AspNetCore.Authorization;
-using Microsoft.AspNetCore.Mvc;
-using Microsoft.EntityFrameworkCore;
 using Divider.Data;
 using Divider.DTOs.Member;
+using Divider.Exceptions;
+using Divider.Services.Interfaces;
+using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Mvc;
+using Microsoft.EntityFrameworkCore;
 
 namespace Divider.Controllers;
 
@@ -12,23 +14,20 @@ namespace Divider.Controllers;
 public class MembersController : ControllerBase
 {
     private readonly DividerDbContext _context;
+    private readonly ICurrentUserService _currentUser;
 
-    public MembersController(DividerDbContext context)
+    public MembersController(DividerDbContext context, ICurrentUserService currentUser)
     {
         _context = context;
+        _currentUser = currentUser;
     }
 
     // GET /api/members/pending-invites
     [HttpGet("members/pending-invites")]
     public async Task<ActionResult<List<PendingInviteDto>>> GetPendingInvites()
     {
-        var currentUserId = this.GetCurrentUserId();
-        var currentUser = await _context.Users.FindAsync(currentUserId);
-
-        if (currentUser is null)
-        {
-            return Unauthorized();
-        }
+        var currentUser = await _context.Users.FindAsync(_currentUser.UserId)
+            ?? throw new UnauthorizedException("Usuário não encontrado. Faça login novamente.");
 
         var invites = await _context.Members
             .Where(m => m.UserId == null && m.InviteEmail == currentUser.Email)
@@ -48,24 +47,15 @@ public class MembersController : ControllerBase
     [HttpPost("members/{memberId:guid}/claim")]
     public async Task<IActionResult> ClaimMember(Guid memberId)
     {
-        var currentUserId = this.GetCurrentUserId();
-        var currentUser = await _context.Users.FindAsync(currentUserId);
+        var currentUser = await _context.Users.FindAsync(_currentUser.UserId)
+            ?? throw new UnauthorizedException("Usuário não encontrado. Faça login novamente.");
 
-        if (currentUser is null)
-        {
-            return Unauthorized();
-        }
-
-        var member = await _context.Members.FindAsync(memberId);
-
-        if (member is null)
-        {
-            return NotFound("Membro não encontrado.");
-        }
+        var member = await _context.Members.FindAsync(memberId)
+            ?? throw new NotFoundException("Membro não encontrado.");
 
         if (member.InviteEmail != currentUser.Email)
         {
-            return Forbid();
+            throw new ForbiddenException("Este convite não pertence a você.");
         }
 
         member.UserId = currentUser.Id;
