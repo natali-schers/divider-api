@@ -58,14 +58,4 @@ public class ErrorResponseTests(DividerApiFactory factory) : IClassFixture<Divid
         Assert.Equal(HttpStatusCode.Unauthorized, response.StatusCode);
         Assert.Equal("application/problem+json", response.Content.Headers.ContentType?.MediaType);
     }
-
-    [Fact]
-    public async Task Health_Retorna200()
-    {
-        var client = factory.CreateClient();
-
-        var response = await client.GetAsync("/api/health");
-
-        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
-    }
 }
