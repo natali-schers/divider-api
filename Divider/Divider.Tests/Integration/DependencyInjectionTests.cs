@@ -11,7 +11,6 @@ public class DependencyInjectionTests(DividerApiFactory factory) : IClassFixture
         typeof(GroupsController),
         typeof(ExpensesController),
         typeof(MembersController),
-        typeof(HealthController),
     };
 
     [Theory]
