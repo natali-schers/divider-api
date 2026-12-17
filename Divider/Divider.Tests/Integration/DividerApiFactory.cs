@@ -32,17 +32,26 @@ public class DividerApiFactory : WebApplicationFactory<Program>
         ["Cors:AllowedOrigins:0"] = AllowedOrigin,
     };
 
-    public DividerApiFactory() : this("Testing")
+    /// <summary>
+    /// Construtor usado pelo xUnit no <c>IClassFixture</c>, que exige um único construtor público.
+    /// </summary>
+    public DividerApiFactory() : this("Testing", customizeSettings: null)
     {
     }
 
-    /// <param name="environment">Ambiente da API (ex.: "Testing", "Development").</param>
-    /// <param name="customizeSettings">Altera ou remove configurações antes de a API subir.</param>
-    public DividerApiFactory(string environment, Action<Dictionary<string, string>>? customizeSettings = null)
+    private DividerApiFactory(string environment, Action<Dictionary<string, string>>? customizeSettings)
     {
         _environment = environment;
         customizeSettings?.Invoke(_settings);
     }
+
+    /// <summary>
+    /// Cria uma API com outro ambiente ou outras configurações.
+    /// </summary>
+    /// <param name="environment">Ambiente da API (ex.: "Testing", "Development").</param>
+    /// <param name="customizeSettings">Altera ou remove configurações antes de a API subir.</param>
+    public static DividerApiFactory Create(string environment, Action<Dictionary<string, string>>? customizeSettings = null) =>
+        new(environment, customizeSettings);
 
     protected override void ConfigureWebHost(IWebHostBuilder builder)
     {

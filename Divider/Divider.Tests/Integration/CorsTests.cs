@@ -35,7 +35,7 @@ public class CorsTests(DividerApiFactory factory) : IClassFixture<DividerApiFact
     [Fact]
     public async Task Preflight_EmDevelopment_QualquerPortaDoLocalhostEhLiberada()
     {
-        using var developmentFactory = new DividerApiFactory("Development");
+        using var developmentFactory = DividerApiFactory.Create("Development");
 
         var response = await SendPreflightAsync(developmentFactory.CreateClient(), "http://localhost:53123");
 

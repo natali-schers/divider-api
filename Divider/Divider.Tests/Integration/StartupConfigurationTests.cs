@@ -41,7 +41,7 @@ public class StartupConfigurationTests
     [Fact]
     public async Task EmDevelopment_SemOrigensCors_ApiSobe()
     {
-        using var factory = new DividerApiFactory("Development", settings => settings.Remove("Cors:AllowedOrigins:0"));
+        using var factory = DividerApiFactory.Create("Development", settings => settings.Remove("Cors:AllowedOrigins:0"));
 
         var response = await factory.CreateClient().GetAsync("/swagger/v1/swagger.json");
 
@@ -50,7 +50,7 @@ public class StartupConfigurationTests
 
     private static void AssertStartupFails(Action<Dictionary<string, string>> customizeSettings, string expectedMessage)
     {
-        using var factory = new DividerApiFactory("Testing", customizeSettings);
+        using var factory = DividerApiFactory.Create("Testing", customizeSettings);
 
         var exception = Assert.ThrowsAny<Exception>(() => factory.CreateClient());
 
