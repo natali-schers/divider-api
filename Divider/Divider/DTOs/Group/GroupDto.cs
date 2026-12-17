@@ -1,10 +1,12 @@
-﻿using Divider.DTOs.Member;
+using Divider.DTOs.Member;
 
 namespace Divider.DTOs.Group;
 
-public class GroupDto
+public record GroupDto
 {
-    public Guid Id { get; set; }
-    public required string Name { get; set; }
-    public List<MemberDto> Members { get; set; } = new();
+    public Guid Id { get; init; }
+
+    public required string Name { get; init; }
+
+    public List<MemberDto> Members { get; init; } = [];
 }

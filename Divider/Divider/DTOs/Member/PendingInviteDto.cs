@@ -1,10 +1,10 @@
-﻿namespace Divider.DTOs.Member;
+namespace Divider.DTOs.Member;
 
-public class PendingInviteDto
+public record PendingInviteDto
 {
-    public Guid MemberId { get; set; }
+    public Guid MemberId { get; init; }
 
-    public Guid GroupId { get; set; }
+    public Guid GroupId { get; init; }
 
-    public required string GroupName { get; set; }
+    public required string GroupName { get; init; }
 }

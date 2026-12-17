@@ -1,8 +1,12 @@
-﻿namespace Divider.DTOs.Auth;
+using System.ComponentModel.DataAnnotations;
 
-public class LoginDto
+namespace Divider.DTOs.Auth;
+
+public record LoginDto
 {
-    public required string Email { get; set; }
+    [Required(ErrorMessage = "Informe o e-mail.")]
+    public string Email { get; init; } = string.Empty;
 
-    public required string Password { get; set; }
+    [Required(ErrorMessage = "Informe a senha.")]
+    public string Password { get; init; } = string.Empty;
 }

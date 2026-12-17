@@ -1,8 +1,10 @@
-﻿namespace Divider.DTOs.Auth;
+using Divider.DTOs.User;
 
-public class AuthResponseDto
+namespace Divider.DTOs.Auth;
+
+public record AuthResponseDto
 {
-    public required string Token { get; set; }
+    public required string Token { get; init; }
 
-    public required UserDto User { get; set; }
+    public required UserDto User { get; init; }
 }

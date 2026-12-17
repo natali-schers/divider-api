@@ -1,10 +1,10 @@
-﻿namespace Divider.DTOs.Expense;
+namespace Divider.DTOs.Expense;
 
-public class SettlementDto
+public record SettlementDto
 {
-    public Guid FromMemberId { get; set; }
+    public Guid FromMemberId { get; init; }
 
-    public Guid ToMemberId { get; set; }
+    public Guid ToMemberId { get; init; }
 
-    public decimal Amount { get; set; }
+    public decimal Amount { get; init; }
 }

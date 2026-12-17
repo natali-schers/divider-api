@@ -1,8 +1,8 @@
-﻿namespace Divider.DTOs.Expense;
+namespace Divider.DTOs.Expense;
 
-public class ExpenseSplitDto
+public record ExpenseSplitDto
 {
-    public Guid MemberId { get; set; }
+    public Guid MemberId { get; init; }
 
-    public decimal Amount { get; set; }
+    public decimal Amount { get; init; }
 }

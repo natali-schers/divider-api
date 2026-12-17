@@ -1,12 +1,30 @@
-﻿namespace Divider.DTOs.Expense;
+using System.ComponentModel.DataAnnotations;
+using Divider.Models;
+using Divider.Validation;
 
-public class CreateExpenseDto
+namespace Divider.DTOs.Expense;
+
+public record CreateExpenseDto
 {
-    public required string Description { get; set; }
+    [Required(ErrorMessage = "Informe a descrição da despesa.")]
+    [MaxLength(ValidationLimits.ExpenseDescriptionMaxLength, ErrorMessage = "A descrição deve ter no máximo {1} caracteres.")]
+    public string Description { get; init; } = string.Empty;
 
-    public decimal Amount { get; set; }
+    [Range(
+        typeof(decimal),
+        ValidationLimits.ExpenseAmountMin,
+        ValidationLimits.ExpenseAmountMax,
+        ParseLimitsInInvariantCulture = true,
+        ConvertValueInInvariantCulture = true,
+        ErrorMessage = "O valor deve ser maior que zero e de no máximo 1.000.000.")]
+    [MaxDecimalPlaces(ValidationLimits.AmountDecimalPlaces, ErrorMessage = "O valor deve ter no máximo 2 casas decimais.")]
+    public decimal Amount { get; init; }
 
-    public required Guid PaidByMemberId { get; set; }
+    /// <summary>
+    /// Quando ausente, chega como <see cref="Guid.Empty"/> e é recusado por não pertencer ao grupo.
+    /// </summary>
+    public Guid PaidByMemberId { get; init; }
 
-    public required string SplitType { get; set; }
+    [EnumDataType(typeof(SplitType), ErrorMessage = "Tipo de divisão inválido.")]
+    public SplitType SplitType { get; init; } = SplitType.Equal;
 }

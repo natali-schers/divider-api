@@ -1,18 +1,20 @@
-﻿namespace Divider.DTOs.Expense;
+using Divider.Models;
 
-public class ExpenseDto
+namespace Divider.DTOs.Expense;
+
+public record ExpenseDto
 {
-    public Guid Id { get; set; }
+    public Guid Id { get; init; }
 
-    public required string Description { get; set; }
+    public required string Description { get; init; }
 
-    public decimal Amount { get; set; }
+    public decimal Amount { get; init; }
 
-    public DateTime Date { get; set; }
+    public DateTime Date { get; init; }
 
-    public Guid PaidByMemberId { get; set; }
+    public Guid PaidByMemberId { get; init; }
 
-    public string SplitType { get; set; } = string.Empty;
+    public SplitType SplitType { get; init; }
 
-    public List<ExpenseSplitDto> Splits { get; set; } = new();
+    public List<ExpenseSplitDto> Splits { get; init; } = [];
 }

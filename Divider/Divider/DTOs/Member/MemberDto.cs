@@ -1,15 +1,15 @@
-using Divider.DTOs.Auth;
+using Divider.DTOs.User;
 
 namespace Divider.DTOs.Member;
 
-public class MemberDto
+public record MemberDto
 {
-    public Guid Id { get; set; }
+    public Guid Id { get; init; }
 
-    public string? InviteEmail { get; set; }
+    public string? InviteEmail { get; init; }
 
     /// <summary>
     /// Conta vinculada ao membro. Nulo para convidados que ainda não reivindicaram o convite.
     /// </summary>
-    public UserDto? User { get; set; }
+    public UserDto? User { get; init; }
 }

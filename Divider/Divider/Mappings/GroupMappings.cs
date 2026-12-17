@@ -1,7 +1,7 @@
 using System.Linq.Expressions;
-using Divider.DTOs.Auth;
 using Divider.DTOs.Group;
 using Divider.DTOs.Member;
+using Divider.DTOs.User;
 using Divider.Models;
 
 namespace Divider.Mappings;
