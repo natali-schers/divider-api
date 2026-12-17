@@ -4,7 +4,9 @@ namespace Divider.Services.Interfaces;
 
 public interface IAuthService
 {
-    Task<AuthResponseDto?> RegisterAsync(RegisterUserDto request);
+    /// <exception cref="Exceptions.ConflictException">Já existe uma conta com o e-mail.</exception>
+    Task<AuthResponseDto> RegisterAsync(RegisterUserDto request);
 
-    Task<AuthResponseDto?> LoginAsync(LoginDto request);
+    /// <exception cref="Exceptions.UnauthorizedException">E-mail ou senha inválidos.</exception>
+    Task<AuthResponseDto> LoginAsync(LoginDto request);
 }

@@ -1,0 +1,52 @@
+using Divider.Data;
+using Divider.DTOs.Member;
+using Divider.Exceptions;
+using Divider.Services.Helpers;
+using Divider.Services.Interfaces;
+using Microsoft.EntityFrameworkCore;
+
+namespace Divider.Services;
+
+public class MemberService : IMemberService
+{
+    private readonly DividerDbContext _context;
+    private readonly ICurrentUserService _currentUser;
+
+    public MemberService(DividerDbContext context, ICurrentUserService currentUser)
+    {
+        _context = context;
+        _currentUser = currentUser;
+    }
+
+    public async Task<List<PendingInviteDto>> GetPendingInvitesAsync()
+    {
+        var currentUser = await _context.Users.GetCurrentUserAsync(_currentUser.UserId);
+
+        return await _context.Members
+            .Where(m => m.UserId == null && m.InviteEmail == currentUser.Email)
+            .Select(m => new PendingInviteDto
+            {
+                MemberId = m.Id,
+                GroupId = m.GroupId,
+                GroupName = m.Group!.Name,
+            })
+            .ToListAsync();
+    }
+
+    public async Task ClaimAsync(Guid memberId)
+    {
+        var currentUser = await _context.Users.GetCurrentUserAsync(_currentUser.UserId);
+
+        var member = await _context.Members.FindAsync(memberId)
+            ?? throw new NotFoundException("Membro não encontrado.");
+
+        if (member.InviteEmail != currentUser.Email)
+        {
+            throw new ForbiddenException("Este convite não pertence a você.");
+        }
+
+        member.UserId = currentUser.Id;
+        member.InviteEmail = null;
+        await _context.SaveChangesAsync();
+    }
+}

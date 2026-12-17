@@ -1,0 +1,16 @@
+using Divider.DTOs.Member;
+
+namespace Divider.Services.Interfaces;
+
+public interface IMemberService
+{
+    /// <summary>
+    /// Lista os convites ainda não reivindicados para o e-mail do usuário atual.
+    /// </summary>
+    Task<List<PendingInviteDto>> GetPendingInvitesAsync();
+
+    /// <summary>
+    /// Vincula o membro convidado à conta do usuário atual.
+    /// </summary>
+    Task ClaimAsync(Guid memberId);
+}

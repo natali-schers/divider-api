@@ -1,5 +1,7 @@
 using Divider.Data;
 using Divider.DTOs.Auth;
+using Divider.Exceptions;
+using Divider.Mappings;
 using Divider.Models;
 using Divider.Services.Interfaces;
 using Microsoft.EntityFrameworkCore;
@@ -9,7 +11,6 @@ namespace Divider.Services;
 public class AuthService : IAuthService
 {
     private readonly DividerDbContext _context;
-
     private readonly IJwtService _jwtService;
 
     public AuthService(DividerDbContext context, IJwtService jwtService)
@@ -18,12 +19,14 @@ public class AuthService : IAuthService
         _jwtService = jwtService;
     }
 
-    public async Task<AuthResponseDto?> RegisterAsync(RegisterUserDto request)
+    public async Task<AuthResponseDto> RegisterAsync(RegisterUserDto request)
     {
-        var email = request.Email.Trim().ToLowerInvariant();
+        var email = NormalizeEmail(request.Email);
 
         if (await _context.Users.AnyAsync(u => u.Email == email))
-            return null;
+        {
+            throw new ConflictException("Já existe uma conta com esse email.");
+        }
 
         var user = new User
         {
@@ -39,21 +42,25 @@ public class AuthService : IAuthService
         return BuildResponse(user);
     }
 
-    public async Task<AuthResponseDto?> LoginAsync(LoginDto request)
+    public async Task<AuthResponseDto> LoginAsync(LoginDto request)
     {
-        var email = request.Email.Trim().ToLowerInvariant();
+        var email = NormalizeEmail(request.Email);
 
         var user = await _context.Users.FirstOrDefaultAsync(u => u.Email == email);
 
         if (user is null || !BCrypt.Net.BCrypt.Verify(request.Password, user.PasswordHash))
-            return null;
+        {
+            throw new UnauthorizedException("Email ou senha inválidos.");
+        }
 
         return BuildResponse(user);
     }
 
+    private static string NormalizeEmail(string email) => email.Trim().ToLowerInvariant();
+
     private AuthResponseDto BuildResponse(User user) => new()
     {
         Token = _jwtService.GenerateToken(user),
-        User = new UserDto { Id = user.Id, Name = user.Name, Email = user.Email },
+        User = user.ToDto(),
     };
 }

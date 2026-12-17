@@ -1,5 +1,4 @@
 using Divider.DTOs.Auth;
-using Divider.Exceptions;
 using Divider.Services.Interfaces;
 using Microsoft.AspNetCore.Mvc;
 
@@ -13,21 +12,17 @@ public class AuthController : ControllerBase
 
     public AuthController(IAuthService authService) => _authService = authService;
 
+    // POST /api/auth/register
     [HttpPost("register")]
     public async Task<ActionResult<AuthResponseDto>> Register(RegisterUserDto request)
     {
-        var result = await _authService.RegisterAsync(request)
-            ?? throw new ConflictException("Já existe uma conta com esse email.");
-
-        return Ok(result);
+        return Ok(await _authService.RegisterAsync(request));
     }
 
+    // POST /api/auth/login
     [HttpPost("login")]
     public async Task<ActionResult<AuthResponseDto>> Login(LoginDto request)
     {
-        var result = await _authService.LoginAsync(request)
-            ?? throw new UnauthorizedException("Email ou senha inválidos.");
-
-        return Ok(result);
+        return Ok(await _authService.LoginAsync(request));
     }
 }
