@@ -1,29 +1,33 @@
-﻿using Divider.DTOs.Auth;
+using Divider.DTOs.Auth;
+using Divider.Exceptions;
 using Divider.Services.Interfaces;
 using Microsoft.AspNetCore.Mvc;
 
-namespace Divider.Controllers
+namespace Divider.Controllers;
+
+[ApiController]
+[Route("api/auth")]
+public class AuthController : ControllerBase
 {
-    [ApiController]
-    [Route("api/auth")]
-    public class AuthController : ControllerBase
+    private readonly IAuthService _authService;
+
+    public AuthController(IAuthService authService) => _authService = authService;
+
+    [HttpPost("register")]
+    public async Task<ActionResult<AuthResponseDto>> Register(RegisterUserDto request)
     {
-        private readonly IAuthService _authService;
+        var result = await _authService.RegisterAsync(request)
+            ?? throw new ConflictException("Já existe uma conta com esse email.");
 
-        public AuthController(IAuthService authService) => _authService = authService;
+        return Ok(result);
+    }
 
-        [HttpPost("register")]
-        public async Task<ActionResult<AuthResponseDto>> Register(RegisterUserDto request)
-        {
-            var result = await _authService.RegisterAsync(request);
-            return result is null ? Conflict("Já existe uma conta com esse email.") : Ok(result);
-        }
+    [HttpPost("login")]
+    public async Task<ActionResult<AuthResponseDto>> Login(LoginDto request)
+    {
+        var result = await _authService.LoginAsync(request)
+            ?? throw new UnauthorizedException("Email ou senha inválidos.");
 
-        [HttpPost("login")]
-        public async Task<ActionResult<AuthResponseDto>> Login(LoginDto request)
-        {
-            var result = await _authService.LoginAsync(request);
-            return result is null ? Unauthorized("Email ou senha inválidos.") : Ok(result);
-        }
+        return Ok(result);
     }
 }

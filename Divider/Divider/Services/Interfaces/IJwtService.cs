@@ -1,9 +1,8 @@
-﻿using Divider.Models;
+using Divider.Models;
 
-namespace Divider.Services.Interfaces
+namespace Divider.Services.Interfaces;
+
+public interface IJwtService
 {
-    public interface IJwtService
-    {
-        string GenerateToken(User user);
-    }
+    string GenerateToken(User user);
 }

@@ -1,4 +1,5 @@
 using Divider.Data;
+using Divider.Infrastructure;
 using Divider.Services;
 using Divider.Services.Interfaces;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
@@ -19,8 +20,11 @@ builder.Services.AddDbContext<DividerDbContext>(options =>
     options.UseNpgsql(builder.Configuration.GetConnectionString("DefaultConnection"))
 );
 
-builder.Services.AddScoped< IJwtService, JwtService>();
+builder.Services.AddHttpContextAccessor();
+
+builder.Services.AddScoped<IJwtService, JwtService>();
 builder.Services.AddScoped<IAuthService, AuthService>();
+builder.Services.AddScoped<ICurrentUserService, CurrentUserService>();
 
 builder.Services.AddAuthentication(options =>
 {
@@ -82,6 +86,7 @@ builder.Services.AddCors(options =>
 });
 
 builder.Services.AddProblemDetails();
+builder.Services.AddExceptionHandler<DomainExceptionHandler>();
 
 var app = builder.Build();
 
