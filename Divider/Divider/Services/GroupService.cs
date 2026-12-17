@@ -44,11 +44,6 @@ public class GroupService : IGroupService
     {
         var currentUser = await _context.Users.GetCurrentUserAsync(_currentUser.UserId);
 
-        if (string.IsNullOrWhiteSpace(request.Name))
-        {
-            throw new BusinessRuleException("Informe um nome de grupo.");
-        }
-
         var members = new List<Member>
         {
             // O criador do grupo já entra como membro vinculado à própria conta.
@@ -61,9 +56,8 @@ public class GroupService : IGroupService
         };
 
         // Convidados entram sem conta vinculada; o usuário reivindica o membro via /claim.
-        // E-mails vazios, repetidos ou iguais ao do criador são ignorados.
+        // E-mails repetidos ou iguais ao do criador são ignorados.
         var inviteEmails = request.Members
-            .Where(m => !string.IsNullOrWhiteSpace(m.InviteEmail))
             .Select(m => m.InviteEmail.Trim().ToLowerInvariant())
             .Where(email => email != currentUser.Email)
             .Distinct();
@@ -82,7 +76,7 @@ public class GroupService : IGroupService
         var group = new Group
         {
             Id = Guid.NewGuid(),
-            Name = request.Name,
+            Name = request.Name.Trim(),
             Members = members,
         };
 

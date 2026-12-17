@@ -30,13 +30,14 @@ public class ExpenseServiceTests : DatabaseTestBase
     {
         var dto = await CreateService().CreateAsync(_group.Id, new CreateExpenseDto
         {
-            Description = "Mercado",
+            Description = " Mercado ",
             Amount = 90m,
             PaidByMemberId = MemberOf(_group, _ana).Id,
-            SplitType = "equal",
+            SplitType = SplitType.Equal,
         });
 
-        Assert.Equal("Equal", dto.SplitType);
+        Assert.Equal("Mercado", dto.Description);
+        Assert.Equal(SplitType.Equal, dto.SplitType);
         Assert.Equal(3, dto.Splits.Count);
         Assert.All(dto.Splits, s => Assert.Equal(30m, s.Amount));
         Assert.Equal(_group.Members.Select(m => m.Id).Order(), dto.Splits.Select(s => s.MemberId).Order());
@@ -56,19 +57,31 @@ public class ExpenseServiceTests : DatabaseTestBase
             Description = "Mercado",
             Amount = 90m,
             PaidByMemberId = MemberOf(otherGroup, _bruno).Id,
-            SplitType = "Equal",
         }));
     }
 
     [Fact]
-    public async Task CreateAsync_SplitTypeInvalido_LancaBusinessRule()
+    public async Task CreateAsync_SemPagadorInformado_LancaBusinessRule()
     {
+        // Sem o campo no JSON, o PaidByMemberId chega como Guid.Empty.
         await Assert.ThrowsAsync<BusinessRuleException>(() => CreateService().CreateAsync(_group.Id, new CreateExpenseDto
         {
             Description = "Mercado",
             Amount = 90m,
+        }));
+    }
+
+    [Fact]
+    public async Task CreateAsync_TipoDeDivisaoSemEstrategiaRegistrada_LancaBusinessRule()
+    {
+        var service = new ExpenseService(CreateContext(), CurrentUser, new BalanceCalculatorService(), []);
+
+        await Assert.ThrowsAsync<BusinessRuleException>(() => service.CreateAsync(_group.Id, new CreateExpenseDto
+        {
+            Description = "Mercado",
+            Amount = 90m,
             PaidByMemberId = MemberOf(_group, _ana).Id,
-            SplitType = "Percentual",
+            SplitType = SplitType.Equal,
         }));
     }
 

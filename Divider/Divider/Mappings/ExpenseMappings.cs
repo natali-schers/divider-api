@@ -16,7 +16,7 @@ public static class ExpenseMappings
         Amount = e.Amount,
         Date = e.Date,
         PaidByMemberId = e.PaidByMemberId,
-        SplitType = e.SplitType.ToString(),
+        SplitType = e.SplitType,
         Splits = e.Splits
             .Select(s => new ExpenseSplitDto
             {

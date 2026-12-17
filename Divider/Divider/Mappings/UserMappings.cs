@@ -1,4 +1,4 @@
-using Divider.DTOs.Auth;
+using Divider.DTOs.User;
 using Divider.Models;
 
 namespace Divider.Mappings;

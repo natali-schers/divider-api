@@ -62,24 +62,24 @@ public class GroupServiceTests : DatabaseTestBase
     }
 
     [Fact]
-    public async Task CreateAsync_NormalizaEIgnoraEmailsVaziosRepetidosEDoCriador()
+    public async Task CreateAsync_NormalizaEIgnoraEmailsRepetidosEDoCriador()
     {
         var ana = AddUser("Ana", "ana@email.com");
         CurrentUser.UserId = ana.Id;
 
         var dto = await CreateService().CreateAsync(new CreateGroupDto
         {
-            Name = "Viagem",
+            Name = " Viagem ",
             Members =
             [
                 new CreateMemberDto { InviteEmail = " Bruno@Email.com " },
                 new CreateMemberDto { InviteEmail = "bruno@email.com" },
-                new CreateMemberDto { InviteEmail = "" },
                 new CreateMemberDto { InviteEmail = "ana@email.com" },
                 new CreateMemberDto { InviteEmail = "carla@email.com" },
             ],
         });
 
+        Assert.Equal("Viagem", dto.Name);
         Assert.Equal(3, dto.Members.Count);
 
         var creator = Assert.Single(dto.Members, m => m.User is not null);
@@ -101,18 +101,6 @@ public class GroupServiceTests : DatabaseTestBase
         {
             Name = "Viagem",
             Members = [new CreateMemberDto { InviteEmail = "ana@email.com" }],
-        }));
-    }
-
-    [Fact]
-    public async Task CreateAsync_NomeVazio_LancaBusinessRule()
-    {
-        CurrentUser.UserId = AddUser("Ana", "ana@email.com").Id;
-
-        await Assert.ThrowsAsync<BusinessRuleException>(() => CreateService().CreateAsync(new CreateGroupDto
-        {
-            Name = "  ",
-            Members = [new CreateMemberDto { InviteEmail = "bruno@email.com" }],
         }));
     }
 

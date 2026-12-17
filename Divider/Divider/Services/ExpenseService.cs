@@ -43,11 +43,9 @@ public class ExpenseService : IExpenseService
     {
         var group = await _context.Groups.GetForMemberAsync(groupId, _currentUser.UserId);
 
-        if (!Enum.TryParse<SplitType>(request.SplitType, ignoreCase: true, out var splitType)
-            || !Enum.IsDefined(splitType)
-            || !_splitStrategies.TryGetValue(splitType, out var splitStrategy))
+        if (!_splitStrategies.TryGetValue(request.SplitType, out var splitStrategy))
         {
-            throw new BusinessRuleException($"SplitType inválido: {request.SplitType}");
+            throw new BusinessRuleException($"Tipo de divisão não suportado: {request.SplitType}.");
         }
 
         if (!group.Members.Any(m => m.Id == request.PaidByMemberId))
@@ -61,11 +59,11 @@ public class ExpenseService : IExpenseService
         {
             Id = Guid.NewGuid(),
             GroupId = groupId,
-            Description = request.Description,
+            Description = request.Description.Trim(),
             Amount = request.Amount,
             Date = DateTime.UtcNow,
             PaidByMemberId = request.PaidByMemberId,
-            SplitType = splitType,
+            SplitType = request.SplitType,
             Splits = splitStrategy.Split(request.Amount, memberIds).ToList(),
         };
 
