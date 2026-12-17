@@ -1,8 +1,9 @@
 ﻿using Divider.Models;
+using Divider.Services.Interfaces;
 
 namespace Divider.Services;
 
-public class BalanceCalculatorService
+public class BalanceCalculatorService : IBalanceCalculatorService
 {
     /// <summary>
     /// Calcula o saldo líquido de cada membro.

@@ -1,4 +1,4 @@
-﻿using Divider.DTOs.Auth;
+using Divider.DTOs.Auth;
 
 namespace Divider.DTOs.Member;
 
@@ -8,7 +8,8 @@ public class MemberDto
 
     public string? InviteEmail { get; set; }
 
+    /// <summary>
+    /// Conta vinculada ao membro. Nulo para convidados que ainda não reivindicaram o convite.
+    /// </summary>
     public UserDto? User { get; set; }
-
-    public Guid? UserId { get; set; }
 }

@@ -2,6 +2,7 @@ using Divider.Data;
 using Divider.Infrastructure;
 using Divider.Services;
 using Divider.Services.Interfaces;
+using Divider.Services.Splitting;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.IdentityModel.Tokens;
@@ -25,6 +26,11 @@ builder.Services.AddHttpContextAccessor();
 builder.Services.AddScoped<IJwtService, JwtService>();
 builder.Services.AddScoped<IAuthService, AuthService>();
 builder.Services.AddScoped<ICurrentUserService, CurrentUserService>();
+builder.Services.AddScoped<IGroupService, GroupService>();
+builder.Services.AddScoped<IExpenseService, ExpenseService>();
+builder.Services.AddScoped<IMemberService, MemberService>();
+builder.Services.AddSingleton<IBalanceCalculatorService, BalanceCalculatorService>();
+builder.Services.AddSingleton<ISplitStrategy, EqualSplitStrategy>();
 
 builder.Services.AddAuthentication(options =>
 {
@@ -49,8 +55,6 @@ builder.Services.AddAuthentication(options =>
 });
 
 builder.Services.AddAuthorization();
-
-builder.Services.AddScoped<BalanceCalculatorService>();
 
 builder.Services.AddOpenApi();
 builder.Services.AddEndpointsApiExplorer();
