@@ -1,0 +1,48 @@
+name: Testes
+
+# Roda a cada push, em qualquer branch. O resultado também aparece nos PRs,
+# porque o GitHub mostra os checks do último commit da branch.
+on:
+  push:
+  workflow_dispatch:
+
+concurrency:
+  group: tests-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  test:
+    name: Build e testes
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+
+    steps:
+      - name: Baixar o código
+        uses: actions/checkout@v7
+
+      - name: Instalar o .NET
+        uses: actions/setup-dotnet@v6
+        with:
+          dotnet-version: 10.0.x
+
+      - name: Restaurar dependências
+        run: dotnet restore Divider/Divider.slnx
+
+      - name: Build
+        run: dotnet build Divider/Divider.slnx --no-restore --configuration Release
+
+      - name: Testes
+        run: >
+          dotnet test Divider/Divider.slnx
+          --no-build
+          --configuration Release
+          --logger "console;verbosity=normal"
+          --logger "trx;LogFileName=resultados.trx"
+          --results-directory TestResults
+
+      - name: Publicar resultados dos testes
+        if: failure()
+        uses: actions/upload-artifact@v7
+        with:
+          name: resultados-dos-testes
+          path: TestResults
