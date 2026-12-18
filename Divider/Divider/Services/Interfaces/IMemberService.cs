@@ -12,5 +12,6 @@ public interface IMemberService
     /// <summary>
     /// Vincula o membro convidado à conta do usuário atual.
     /// </summary>
+    /// <exception cref="Exceptions.ConflictException">O usuário já participa do grupo do convite.</exception>
     Task ClaimAsync(Guid memberId);
 }

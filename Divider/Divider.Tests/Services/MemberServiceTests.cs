@@ -69,4 +69,36 @@ public class MemberServiceTests : DatabaseTestBase
 
         await Assert.ThrowsAsync<UnauthorizedException>(() => CreateService().ClaimAsync(Guid.NewGuid()));
     }
+
+    [Fact]
+    public async Task ClaimAsync_UsuarioJaParticipaDoGrupo_LancaConflictENaoAlteraOConvite()
+    {
+        var ana = AddUser("Ana", "ana@email.com");
+        var bruno = AddUser("Bruno", "bruno@email.com");
+        var group = AddGroup("Viagem", [ana, bruno], "bruno@email.com");
+        var invite = group.Members.Single(m => m.UserId is null);
+        CurrentUser.UserId = bruno.Id;
+
+        await Assert.ThrowsAsync<ConflictException>(() => CreateService().ClaimAsync(invite.Id));
+
+        using var context = CreateContext();
+        var member = await context.Members.SingleAsync(m => m.Id == invite.Id);
+        Assert.Null(member.UserId);
+        Assert.Equal("bruno@email.com", member.InviteEmail);
+    }
+
+    [Fact]
+    public async Task GetPendingInvitesAsync_IgnoraConvitesDeGruposEmQueOUsuarioJaParticipa()
+    {
+        var ana = AddUser("Ana", "ana@email.com");
+        var bruno = AddUser("Bruno", "bruno@email.com");
+        AddGroup("Já participa", [ana, bruno], "bruno@email.com");
+        var casa = AddGroup("Casa", [ana], "bruno@email.com");
+        CurrentUser.UserId = bruno.Id;
+
+        var invites = await CreateService().GetPendingInvitesAsync();
+
+        var invite = Assert.Single(invites);
+        Assert.Equal(casa.Id, invite.GroupId);
+    }
 }
