@@ -22,8 +22,10 @@ public class MemberService : IMemberService
     {
         var currentUser = await _context.Users.GetCurrentUserAsync(_currentUser.UserId);
 
+        // Convites de grupos em que o usuário já participa não podem ser reivindicados.
         return await _context.Members
             .Where(m => m.UserId == null && m.InviteEmail == currentUser.Email)
+            .Where(m => !m.Group!.Members.Any(other => other.UserId == currentUser.Id))
             .Select(m => new PendingInviteDto
             {
                 MemberId = m.Id,
@@ -43,6 +45,14 @@ public class MemberService : IMemberService
         if (member.InviteEmail != currentUser.Email)
         {
             throw new ForbiddenException("Este convite não pertence a você.");
+        }
+
+        var alreadyMember = await _context.Members
+            .AnyAsync(m => m.GroupId == member.GroupId && m.UserId == currentUser.Id);
+
+        if (alreadyMember)
+        {
+            throw new ConflictException("Você já participa deste grupo.");
         }
 
         member.UserId = currentUser.Id;
