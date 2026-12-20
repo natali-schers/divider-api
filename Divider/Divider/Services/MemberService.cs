@@ -18,9 +18,9 @@ public class MemberService : IMemberService
         _currentUser = currentUser;
     }
 
-    public async Task<List<PendingInviteDto>> GetPendingInvitesAsync()
+    public async Task<List<PendingInviteDto>> GetPendingInvitesAsync(CancellationToken cancellationToken = default)
     {
-        var currentUser = await _context.Users.GetCurrentUserAsync(_currentUser.UserId);
+        var currentUser = await _context.Users.GetCurrentUserAsync(_currentUser.UserId, cancellationToken);
 
         // Convites de grupos em que o usuário já participa não podem ser reivindicados.
         return await _context.Members
@@ -32,14 +32,14 @@ public class MemberService : IMemberService
                 GroupId = m.GroupId,
                 GroupName = m.Group!.Name,
             })
-            .ToListAsync();
+            .ToListAsync(cancellationToken);
     }
 
-    public async Task ClaimAsync(Guid memberId)
+    public async Task ClaimAsync(Guid memberId, CancellationToken cancellationToken = default)
     {
-        var currentUser = await _context.Users.GetCurrentUserAsync(_currentUser.UserId);
+        var currentUser = await _context.Users.GetCurrentUserAsync(_currentUser.UserId, cancellationToken);
 
-        var member = await _context.Members.FindAsync(memberId)
+        var member = await _context.Members.FindAsync([memberId], cancellationToken)
             ?? throw new NotFoundException("Membro não encontrado.");
 
         if (member.InviteEmail != currentUser.Email)
@@ -48,7 +48,7 @@ public class MemberService : IMemberService
         }
 
         var alreadyMember = await _context.Members
-            .AnyAsync(m => m.GroupId == member.GroupId && m.UserId == currentUser.Id);
+            .AnyAsync(m => m.GroupId == member.GroupId && m.UserId == currentUser.Id, cancellationToken);
 
         if (alreadyMember)
         {
@@ -57,6 +57,6 @@ public class MemberService : IMemberService
 
         member.UserId = currentUser.Id;
         member.InviteEmail = null;
-        await _context.SaveChangesAsync();
+        await _context.SaveChangesAsync(cancellationToken);
     }
 }

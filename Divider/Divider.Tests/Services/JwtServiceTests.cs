@@ -2,13 +2,14 @@ using System.IdentityModel.Tokens.Jwt;
 using Divider.Models;
 using Divider.Options;
 using Divider.Services;
+using Divider.Tests.Support;
 
 namespace Divider.Tests.Services;
 
 public class JwtServiceTests
 {
     [Fact]
-    public void GenerateToken_UsaAsConfiguracoesDoJwtOptions()
+    public void GenerateToken_UsaAsConfiguracoesDoJwtOptionsEAHoraDoTimeProvider()
     {
         var options = Microsoft.Extensions.Options.Options.Create(new JwtOptions
         {
@@ -17,14 +18,14 @@ public class JwtServiceTests
             Audience = "DividerApp",
             ExpiresInMinutes = 30,
         });
+        var time = new FakeTimeProvider();
         var user = new User { Id = Guid.NewGuid(), Name = "Ana", Email = "ana@email.com", PasswordHash = "hash" };
 
-        var before = DateTime.UtcNow;
-        var token = new JwtSecurityTokenHandler().ReadJwtToken(new JwtService(options).GenerateToken(user));
+        var token = new JwtSecurityTokenHandler().ReadJwtToken(new JwtService(options, time).GenerateToken(user));
 
         Assert.Equal("DividerApi", token.Issuer);
         Assert.Equal(["DividerApp"], token.Audiences);
         Assert.Equal(user.Id.ToString(), token.Subject);
-        Assert.InRange(token.ValidTo, before.AddMinutes(29), before.AddMinutes(31));
+        Assert.Equal(time.GetUtcNow().UtcDateTime.AddMinutes(30), token.ValidTo);
     }
 }

@@ -15,11 +15,15 @@ public static class QueryExtensions
     /// </summary>
     /// <exception cref="NotFoundException">O grupo não existe.</exception>
     /// <exception cref="ForbiddenException">O usuário não participa do grupo.</exception>
-    public static async Task<Group> GetForMemberAsync(this IQueryable<Group> groups, Guid groupId, Guid userId)
+    public static async Task<Group> GetForMemberAsync(
+        this IQueryable<Group> groups,
+        Guid groupId,
+        Guid userId,
+        CancellationToken cancellationToken = default)
     {
         var group = await groups
             .Include(g => g.Members)
-            .FirstOrDefaultAsync(g => g.Id == groupId)
+            .FirstOrDefaultAsync(g => g.Id == groupId, cancellationToken)
             ?? throw new NotFoundException("Grupo não encontrado.");
 
         if (!group.Members.Any(m => m.UserId == userId))
@@ -34,9 +38,12 @@ public static class QueryExtensions
     /// Carrega o usuário autenticado. Se a conta não existir mais, a sessão é inválida.
     /// </summary>
     /// <exception cref="UnauthorizedException">O usuário não existe.</exception>
-    public static async Task<User> GetCurrentUserAsync(this DbSet<User> users, Guid userId)
+    public static async Task<User> GetCurrentUserAsync(
+        this DbSet<User> users,
+        Guid userId,
+        CancellationToken cancellationToken = default)
     {
-        return await users.FindAsync(userId)
+        return await users.FindAsync([userId], cancellationToken)
             ?? throw new UnauthorizedException("Usuário não encontrado. Faça login novamente.");
     }
 }

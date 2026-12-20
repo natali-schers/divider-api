@@ -12,10 +12,12 @@ namespace Divider.Services;
 public class JwtService : IJwtService
 {
     private readonly JwtOptions _options;
+    private readonly TimeProvider _timeProvider;
 
-    public JwtService(IOptions<JwtOptions> options)
+    public JwtService(IOptions<JwtOptions> options, TimeProvider timeProvider)
     {
         _options = options.Value;
+        _timeProvider = timeProvider;
     }
 
     public string GenerateToken(User user)
@@ -34,7 +36,7 @@ public class JwtService : IJwtService
             issuer: _options.Issuer,
             audience: _options.Audience,
             claims: claims,
-            expires: DateTime.UtcNow.AddMinutes(_options.ExpiresInMinutes),
+            expires: _timeProvider.GetUtcNow().UtcDateTime.AddMinutes(_options.ExpiresInMinutes),
             signingCredentials: credentials);
 
         return new JwtSecurityTokenHandler().WriteToken(token);

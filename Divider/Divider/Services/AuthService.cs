@@ -12,18 +12,20 @@ public class AuthService : IAuthService
 {
     private readonly DividerDbContext _context;
     private readonly IJwtService _jwtService;
+    private readonly TimeProvider _timeProvider;
 
-    public AuthService(DividerDbContext context, IJwtService jwtService)
+    public AuthService(DividerDbContext context, IJwtService jwtService, TimeProvider timeProvider)
     {
         _context = context;
         _jwtService = jwtService;
+        _timeProvider = timeProvider;
     }
 
-    public async Task<AuthResponseDto> RegisterAsync(RegisterUserDto request)
+    public async Task<AuthResponseDto> RegisterAsync(RegisterUserDto request, CancellationToken cancellationToken = default)
     {
         var email = NormalizeEmail(request.Email);
 
-        if (await _context.Users.AnyAsync(u => u.Email == email))
+        if (await _context.Users.AnyAsync(u => u.Email == email, cancellationToken))
         {
             throw new ConflictException("Já existe uma conta com esse email.");
         }
@@ -34,19 +36,20 @@ public class AuthService : IAuthService
             Name = request.Name.Trim(),
             Email = email,
             PasswordHash = BCrypt.Net.BCrypt.HashPassword(request.Password),
+            CreatedAt = _timeProvider.GetUtcNow().UtcDateTime,
         };
 
         _context.Users.Add(user);
-        await _context.SaveChangesAsync();
+        await _context.SaveChangesAsync(cancellationToken);
 
         return BuildResponse(user);
     }
 
-    public async Task<AuthResponseDto> LoginAsync(LoginDto request)
+    public async Task<AuthResponseDto> LoginAsync(LoginDto request, CancellationToken cancellationToken = default)
     {
         var email = NormalizeEmail(request.Email);
 
-        var user = await _context.Users.FirstOrDefaultAsync(u => u.Email == email);
+        var user = await _context.Users.FirstOrDefaultAsync(u => u.Email == email, cancellationToken);
 
         if (user is null || !BCrypt.Net.BCrypt.Verify(request.Password, user.PasswordHash))
         {
