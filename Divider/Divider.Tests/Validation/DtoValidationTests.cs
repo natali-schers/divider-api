@@ -1,6 +1,7 @@
 using System.ComponentModel.DataAnnotations;
 using System.Globalization;
 using Divider.DTOs.Auth;
+using Divider.DTOs.Common;
 using Divider.DTOs.Expense;
 using Divider.DTOs.Group;
 using Divider.DTOs.Member;
@@ -167,6 +168,37 @@ public class DtoValidationTests
     public void CreateMemberDto_EmailInvalido_Invalido(string email, string expectedMessage)
     {
         Assert.Contains(expectedMessage, Validate(new CreateMemberDto { InviteEmail = email }));
+    }
+
+    #endregion
+
+    #region PaginationQuery
+
+    [Theory]
+    [InlineData(null, null)]
+    [InlineData(1, 1)]
+    [InlineData(5, 100)]
+    public void PaginationQuery_Valida_NaoTemErros(int? page, int? pageSize)
+    {
+        Assert.Empty(Validate(new PaginationQuery { Page = page, PageSize = pageSize }));
+    }
+
+    [Theory]
+    [InlineData(0, null, "A página deve ser maior que zero.")]
+    [InlineData(null, 0, "O tamanho da página deve estar entre 1 e 100.")]
+    [InlineData(null, 101, "O tamanho da página deve estar entre 1 e 100.")]
+    public void PaginationQuery_ForaDosLimites_Invalida(int? page, int? pageSize, string expectedMessage)
+    {
+        Assert.Contains(expectedMessage, Validate(new PaginationQuery { Page = page, PageSize = pageSize }));
+    }
+
+    [Fact]
+    public void PaginationQuery_PaginaMuitoAlta_NaoEstouraOSkip()
+    {
+        var (skip, take) = new PaginationQuery { Page = int.MaxValue, PageSize = 100 }.ToSkipTake();
+
+        Assert.Equal(int.MaxValue, skip);
+        Assert.Equal(100, take);
     }
 
     #endregion

@@ -10,7 +10,7 @@ namespace Divider.Tests.Services;
 
 public class AuthServiceTests : DatabaseTestBase
 {
-    private AuthService CreateService() => new(CreateContext(), new FakeJwtService());
+    private AuthService CreateService() => new(CreateContext(), new FakeJwtService(), Time);
 
     [Fact]
     public async Task RegisterAsync_NovaConta_SalvaComEmailNormalizadoESenhaComHash()
@@ -30,6 +30,7 @@ public class AuthServiceTests : DatabaseTestBase
         var user = await context.Users.SingleAsync();
         Assert.NotEqual("senha123", user.PasswordHash);
         Assert.True(BCrypt.Net.BCrypt.Verify("senha123", user.PasswordHash));
+        Assert.Equal(Time.GetUtcNow().UtcDateTime, user.CreatedAt);
     }
 
     [Fact]

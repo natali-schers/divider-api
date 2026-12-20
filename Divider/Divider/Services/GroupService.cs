@@ -20,29 +20,29 @@ public class GroupService : IGroupService
         _currentUser = currentUser;
     }
 
-    public async Task<List<GroupDto>> GetAllAsync()
+    public async Task<List<GroupDto>> GetAllAsync(CancellationToken cancellationToken = default)
     {
         var currentUserId = _currentUser.UserId;
 
         return await _context.Groups
             .Where(g => g.Members.Any(m => m.UserId == currentUserId))
             .Select(GroupMappings.Projection)
-            .ToListAsync();
+            .ToListAsync(cancellationToken);
     }
 
-    public async Task<GroupDto> GetByIdAsync(Guid groupId)
+    public async Task<GroupDto> GetByIdAsync(Guid groupId, CancellationToken cancellationToken = default)
     {
         var group = await _context.Groups
             .Include(g => g.Members)
             .ThenInclude(m => m.User)
-            .GetForMemberAsync(groupId, _currentUser.UserId);
+            .GetForMemberAsync(groupId, _currentUser.UserId, cancellationToken);
 
         return group.ToDto();
     }
 
-    public async Task<GroupDto> CreateAsync(CreateGroupDto request)
+    public async Task<GroupDto> CreateAsync(CreateGroupDto request, CancellationToken cancellationToken = default)
     {
-        var currentUser = await _context.Users.GetCurrentUserAsync(_currentUser.UserId);
+        var currentUser = await _context.Users.GetCurrentUserAsync(_currentUser.UserId, cancellationToken);
 
         var members = new List<Member>
         {
@@ -81,16 +81,16 @@ public class GroupService : IGroupService
         };
 
         _context.Groups.Add(group);
-        await _context.SaveChangesAsync();
+        await _context.SaveChangesAsync(cancellationToken);
 
         return group.ToDto();
     }
 
-    public async Task DeleteAsync(Guid groupId)
+    public async Task DeleteAsync(Guid groupId, CancellationToken cancellationToken = default)
     {
-        var group = await _context.Groups.GetForMemberAsync(groupId, _currentUser.UserId);
+        var group = await _context.Groups.GetForMemberAsync(groupId, _currentUser.UserId, cancellationToken);
 
-        var hasExpenses = await _context.Expenses.AnyAsync(e => e.GroupId == group.Id);
+        var hasExpenses = await _context.Expenses.AnyAsync(e => e.GroupId == group.Id, cancellationToken);
 
         if (hasExpenses)
         {
@@ -98,6 +98,6 @@ public class GroupService : IGroupService
         }
 
         _context.Groups.Remove(group);
-        await _context.SaveChangesAsync();
+        await _context.SaveChangesAsync(cancellationToken);
     }
 }

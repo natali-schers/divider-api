@@ -85,6 +85,18 @@ public class ValidationResponseTests(DividerApiFactory factory) : IClassFixture<
         Assert.NotEqual(HttpStatusCode.BadRequest, response.StatusCode);
     }
 
+    [Fact]
+    public async Task GetExpenses_PaginacaoInvalida_Retorna400ComMensagensEmPortugues()
+    {
+        var client = CreateAuthenticatedClient();
+
+        var response = await client.GetAsync($"/api/groups/{Guid.NewGuid()}/expenses?page=0&pageSize=500");
+
+        var messages = await AssertValidationErrorAsync(response);
+        Assert.Contains("A página deve ser maior que zero.", messages);
+        Assert.Contains("O tamanho da página deve estar entre 1 e 100.", messages);
+    }
+
     #region Helpers
 
     private HttpClient CreateAuthenticatedClient()

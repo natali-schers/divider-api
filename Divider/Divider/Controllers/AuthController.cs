@@ -14,15 +14,15 @@ public class AuthController : ControllerBase
 
     // POST /api/auth/register
     [HttpPost("register")]
-    public async Task<ActionResult<AuthResponseDto>> Register(RegisterUserDto request)
+    public async Task<ActionResult<AuthResponseDto>> Register(RegisterUserDto request, CancellationToken cancellationToken)
     {
-        return Ok(await _authService.RegisterAsync(request));
+        return Ok(await _authService.RegisterAsync(request, cancellationToken));
     }
 
     // POST /api/auth/login
     [HttpPost("login")]
-    public async Task<ActionResult<AuthResponseDto>> Login(LoginDto request)
+    public async Task<ActionResult<AuthResponseDto>> Login(LoginDto request, CancellationToken cancellationToken)
     {
-        return Ok(await _authService.LoginAsync(request));
+        return Ok(await _authService.LoginAsync(request, cancellationToken));
     }
 }

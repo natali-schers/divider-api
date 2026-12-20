@@ -16,33 +16,33 @@ public class GroupsController : ControllerBase
 
     // GET /api/groups
     [HttpGet]
-    public async Task<ActionResult<List<GroupDto>>> GetGroups()
+    public async Task<ActionResult<List<GroupDto>>> GetGroups(CancellationToken cancellationToken)
     {
-        return Ok(await _groupService.GetAllAsync());
+        return Ok(await _groupService.GetAllAsync(cancellationToken));
     }
 
     // GET /api/groups/{id}
     [HttpGet("{id:guid}")]
-    public async Task<ActionResult<GroupDto>> GetGroupById(Guid id)
+    public async Task<ActionResult<GroupDto>> GetGroupById(Guid id, CancellationToken cancellationToken)
     {
-        return Ok(await _groupService.GetByIdAsync(id));
+        return Ok(await _groupService.GetByIdAsync(id, cancellationToken));
     }
 
     // POST /api/groups
     [HttpPost]
     [ProducesResponseType<GroupDto>(StatusCodes.Status201Created)]
-    public async Task<ActionResult<GroupDto>> CreateGroup(CreateGroupDto request)
+    public async Task<ActionResult<GroupDto>> CreateGroup(CreateGroupDto request, CancellationToken cancellationToken)
     {
-        var group = await _groupService.CreateAsync(request);
+        var group = await _groupService.CreateAsync(request, cancellationToken);
         return CreatedAtAction(nameof(GetGroupById), new { id = group.Id }, group);
     }
 
     // DELETE /api/groups/{id}
     [HttpDelete("{id:guid}")]
     [ProducesResponseType(StatusCodes.Status204NoContent)]
-    public async Task<IActionResult> DeleteGroup(Guid id)
+    public async Task<IActionResult> DeleteGroup(Guid id, CancellationToken cancellationToken)
     {
-        await _groupService.DeleteAsync(id);
+        await _groupService.DeleteAsync(id, cancellationToken);
         return NoContent();
     }
 }

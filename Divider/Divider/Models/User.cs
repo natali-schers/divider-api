@@ -28,5 +28,5 @@ public class User
     /// <summary>
     /// Data e hora em que o usuário foi criado.
     /// </summary>
-    public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
+    public DateTime CreatedAt { get; set; }
 }

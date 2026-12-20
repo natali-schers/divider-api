@@ -1,3 +1,4 @@
+using Divider.Infrastructure;
 using Divider.Options;
 using Microsoft.AspNetCore.Cors.Infrastructure;
 using Microsoft.Extensions.Options;
@@ -39,7 +40,8 @@ public static class CorsExtensions
                 cors.AddPolicy(PolicyName, policy => policy
                     .SetIsOriginAllowed(origin => allowedOrigins.Contains(origin) || (allowLocalhost && IsLocalhost(origin)))
                     .AllowAnyHeader()
-                    .AllowAnyMethod());
+                    .AllowAnyMethod()
+                    .WithExposedHeaders(CustomHeaders.TotalCount));
             });
 
         return services;

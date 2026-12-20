@@ -33,4 +33,11 @@ public static class ValidationLimits
     /// Casas decimais aceitas nos valores (centavos), iguais à precisão da coluna no banco.
     /// </summary>
     public const int AmountDecimalPlaces = 2;
+
+    /// <summary>
+    /// Itens por página quando só a página é informada.
+    /// </summary>
+    public const int PageSizeDefault = 20;
+
+    public const int PageSizeMax = 100;
 }

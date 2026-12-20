@@ -14,6 +14,8 @@ public abstract class DatabaseTestBase : IDisposable
 
     protected FakeCurrentUserService CurrentUser { get; } = new();
 
+    protected FakeTimeProvider Time { get; } = new();
+
     protected DatabaseTestBase()
     {
         _connection = new SqliteConnection("DataSource=:memory:");
@@ -75,7 +77,7 @@ public abstract class DatabaseTestBase : IDisposable
         return group;
     }
 
-    protected Expense AddExpense(Group group, Member paidBy, decimal amount)
+    protected Expense AddExpense(Group group, Member paidBy, decimal amount, DateTime? date = null)
     {
         using var context = CreateContext();
 
@@ -87,7 +89,7 @@ public abstract class DatabaseTestBase : IDisposable
             GroupId = group.Id,
             Description = "Despesa",
             Amount = amount,
-            Date = DateTime.UtcNow,
+            Date = date ?? Time.GetUtcNow().UtcDateTime,
             PaidByMemberId = paidBy.Id,
             SplitType = SplitType.Equal,
             Splits = group.Members

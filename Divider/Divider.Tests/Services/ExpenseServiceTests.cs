@@ -1,9 +1,11 @@
+using Divider.DTOs.Common;
 using Divider.DTOs.Expense;
 using Divider.Exceptions;
 using Divider.Models;
 using Divider.Services;
 using Divider.Services.Splitting;
 using Divider.Tests.Support;
+using Divider.Validation;
 using Microsoft.EntityFrameworkCore;
 
 namespace Divider.Tests.Services;
@@ -23,7 +25,7 @@ public class ExpenseServiceTests : DatabaseTestBase
     }
 
     private ExpenseService CreateService() =>
-        new(CreateContext(), CurrentUser, new BalanceCalculatorService(), [new EqualSplitStrategy()]);
+        new(CreateContext(), CurrentUser, new BalanceCalculatorService(), [new EqualSplitStrategy()], Time);
 
     [Fact]
     public async Task CreateAsync_DivideIgualmenteEntreTodosOsMembrosInclusiveConvidados()
@@ -74,7 +76,7 @@ public class ExpenseServiceTests : DatabaseTestBase
     [Fact]
     public async Task CreateAsync_TipoDeDivisaoSemEstrategiaRegistrada_LancaBusinessRule()
     {
-        var service = new ExpenseService(CreateContext(), CurrentUser, new BalanceCalculatorService(), []);
+        var service = new ExpenseService(CreateContext(), CurrentUser, new BalanceCalculatorService(), [], Time);
 
         await Assert.ThrowsAsync<BusinessRuleException>(() => service.CreateAsync(_group.Id, new CreateExpenseDto
         {
@@ -94,9 +96,89 @@ public class ExpenseServiceTests : DatabaseTestBase
 
         var expenses = await CreateService().GetAllAsync(_group.Id);
 
-        var dto = Assert.Single(expenses);
+        Assert.Equal(1, expenses.TotalCount);
+        var dto = Assert.Single(expenses.Items);
         Assert.Equal(expense.Id, dto.Id);
         Assert.Equal(3, dto.Splits.Count);
+    }
+
+    [Fact]
+    public async Task GetAllAsync_SemPaginacao_RetornaTodasEmOrdemDeData()
+    {
+        var start = new DateTime(2026, 1, 1, 0, 0, 0, DateTimeKind.Utc);
+        var third = AddExpense(_group, MemberOf(_group, _ana), 30m, start.AddDays(2));
+        var first = AddExpense(_group, MemberOf(_group, _ana), 10m, start);
+        var second = AddExpense(_group, MemberOf(_group, _ana), 20m, start.AddDays(1));
+
+        var result = await CreateService().GetAllAsync(_group.Id);
+
+        Assert.Equal(3, result.TotalCount);
+        Assert.Equal([first.Id, second.Id, third.Id], result.Items.Select(e => e.Id));
+    }
+
+    [Fact]
+    public async Task GetAllAsync_ComPaginacao_RetornaSoAPaginaPedidaEOTotal()
+    {
+        var start = new DateTime(2026, 1, 1, 0, 0, 0, DateTimeKind.Utc);
+        var expenses = Enumerable.Range(0, 5)
+            .Select(i => AddExpense(_group, MemberOf(_group, _ana), 10m + i, start.AddDays(i)))
+            .ToList();
+
+        var result = await CreateService().GetAllAsync(_group.Id, new PaginationQuery { Page = 2, PageSize = 2 });
+
+        Assert.Equal(5, result.TotalCount);
+        Assert.Equal([expenses[2].Id, expenses[3].Id], result.Items.Select(e => e.Id));
+    }
+
+    [Fact]
+    public async Task GetAllAsync_SoComAPagina_UsaOTamanhoPadrao()
+    {
+        for (var i = 0; i < ValidationLimits.PageSizeDefault + 1; i++)
+        {
+            AddExpense(_group, MemberOf(_group, _ana), 10m);
+        }
+
+        var result = await CreateService().GetAllAsync(_group.Id, new PaginationQuery { Page = 1 });
+
+        Assert.Equal(ValidationLimits.PageSizeDefault + 1, result.TotalCount);
+        Assert.Equal(ValidationLimits.PageSizeDefault, result.Items.Count);
+    }
+
+    [Fact]
+    public async Task GetAllAsync_PaginaAlemDoFim_RetornaListaVazia()
+    {
+        AddExpense(_group, MemberOf(_group, _ana), 10m);
+
+        var result = await CreateService().GetAllAsync(_group.Id, new PaginationQuery { Page = 3, PageSize = 10 });
+
+        Assert.Equal(1, result.TotalCount);
+        Assert.Empty(result.Items);
+    }
+
+    [Fact]
+    public async Task GetAllAsync_RequisicaoCancelada_LancaOperationCanceled()
+    {
+        using var cancellation = new CancellationTokenSource();
+        await cancellation.CancelAsync();
+
+        await Assert.ThrowsAnyAsync<OperationCanceledException>(
+            () => CreateService().GetAllAsync(_group.Id, cancellationToken: cancellation.Token));
+    }
+
+    [Fact]
+    public async Task CreateAsync_UsaAHoraDoTimeProvider()
+    {
+        Time.UtcNow = new DateTimeOffset(2026, 7, 4, 18, 30, 0, TimeSpan.Zero);
+
+        var dto = await CreateService().CreateAsync(_group.Id, new CreateExpenseDto
+        {
+            Description = "Mercado",
+            Amount = 90m,
+            PaidByMemberId = MemberOf(_group, _ana).Id,
+            SplitType = SplitType.Equal,
+        });
+
+        Assert.Equal(new DateTime(2026, 7, 4, 18, 30, 0, DateTimeKind.Utc), dto.Date);
     }
 
     [Fact]
